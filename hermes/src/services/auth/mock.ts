@@ -8,8 +8,9 @@ export const mockAuthService: AuthService = {
     return { id: email.toLowerCase(), name: email.split('@')[0], email };
   },
   async signUp({ name, email }) {
-    return { id: email.toLowerCase(), name, email };
+    return { user: { id: email.toLowerCase(), name, email }, authenticated: true };
   },
+  async changePassword() {},
   async signInAsDemo() {
     return { id: DEMO_USER_ID, name: 'Demo Traveler', email: 'demo@example.com' };
   },

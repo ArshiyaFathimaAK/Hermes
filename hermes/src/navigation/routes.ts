@@ -26,6 +26,7 @@ export const routes = {
   addPlace: (tripId: string): Href => ({ pathname: '/pick-place', params: { tripId } }),
   signIn: '/sign-in' as Href,
   signUp: '/sign-up' as Href,
+  changePassword: '/change-password' as Href,
   editProfile: '/edit-profile' as Href,
 };
 

@@ -2,14 +2,14 @@ import { createContext, use, useEffect, useState, type PropsWithChildren } from 
 
 import type { User } from '@/domain/user';
 import { authService } from '@/services/auth';
-import type { SignInInput, SignUpInput } from '@/services/auth/contract';
+import type { SignInInput, SignUpInput, SignUpResult } from '@/services/auth/contract';
 import { profileService } from '@/services/profile';
 
 interface Session {
   /** Null means the person is browsing as a guest. */
   user: User | null;
   signIn: (input: SignInInput) => Promise<void>;
-  signUp: (input: SignUpInput) => Promise<void>;
+  signUp: (input: SignUpInput) => Promise<SignUpResult>;
   signInAsDemo: () => Promise<void>;
   signOut: () => Promise<void>;
   updateName: (name: string) => Promise<void>;
@@ -42,7 +42,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const session: Session = {
     user,
     signIn: async (input) => setUser(await authService.signIn(input)),
-    signUp: async (input) => setUser(await authService.signUp(input)),
+    signUp: async (input) => {
+      const result = await authService.signUp(input);
+      setUser(result.authenticated ? result.user : null);
+      return result;
+    },
     signInAsDemo: async () => setUser(await authService.signInAsDemo()),
     signOut: async () => {
       await authService.signOut();

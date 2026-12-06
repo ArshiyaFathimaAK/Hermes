@@ -95,6 +95,13 @@ export function AccountScreen() {
           />
           <ListRow title="Connected calendar" value="Coming soon" disabled />
           <ListRow title="Help & feedback" value="Coming soon" disabled />
+          {user && (
+            <ListRow
+              title="Change password"
+              testID="change-password"
+              onPress={() => router.push(routes.changePassword)}
+            />
+          )}
         </ListGroup>
       </Section>
       {user && <Button testID="sign-out" variant="quiet" label="Sign out" onPress={signOut} />}

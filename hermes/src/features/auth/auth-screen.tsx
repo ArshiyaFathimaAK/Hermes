@@ -37,59 +37,83 @@ export function AuthScreen({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         subtitle="Save things to trips and share your plans."
         onClose={goBack}
       />
-      <View style={styles.fields}>
-        {mode === 'sign-up' && (
-          <TextField
-            label="Name"
-            value={form.values.name}
-            error={form.errors.name}
-            onChangeText={(text) => form.setField('name', text)}
-            autoComplete="name"
-          />
-        )}
-        <TextField
-          label="Email"
-          value={form.values.email}
-          error={form.errors.email}
-          onChangeText={(text) => form.setField('email', text)}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-        />
-        <TextField
-          label="Password"
-          value={form.values.password}
-          error={form.errors.password}
-          onChangeText={(text) => form.setField('password', text)}
-          autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-          secureTextEntry
-          onSubmitEditing={form.submit}
-        />
-      </View>
-      {form.formError && <Text color="danger">{form.formError}</Text>}
-      <View style={styles.actions}>
-        <Button testID="auth-submit" label={copy.submit} disabled={form.busy} onPress={form.submit} />
-        <Button
-          testID="continue-as-guest"
-          variant="quiet"
-          label="Continue without an account"
-          onPress={form.continueAsGuest}
-        />
-        {config.demoSignIn && (
+      {form.success ? (
+        <View style={styles.actions}>
+          <Text accessibilityLiveRegion="polite">{form.success.message}</Text>
           <Button
-            testID="demo-sign-in"
-            variant="soft"
-            label="Skip with a demo account"
-            disabled={form.busy}
-            onPress={form.signInAsDemo}
+            testID="registration-continue"
+            label={form.success.authenticated ? 'Continue' : 'Go to sign in'}
+            onPress={form.continueAfterSignUp}
           />
-        )}
-        <Button
-          variant="plain"
-          label={copy.switchLabel}
-          onPress={() => form.switchTo(copy.switchRoute)}
-        />
-      </View>
+        </View>
+      ) : (
+        <>
+          <View style={styles.fields}>
+            {mode === 'sign-up' && (
+              <TextField
+                label="Name"
+                value={form.values.name}
+                error={form.errors.name}
+                onChangeText={(text) => form.setField('name', text)}
+                autoComplete="name"
+              />
+            )}
+            <TextField
+              label="Email"
+              value={form.values.email}
+              error={form.errors.email}
+              onChangeText={(text) => form.setField('email', text)}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+            />
+            <TextField
+              label="Password"
+              value={form.values.password}
+              error={form.errors.password}
+              onChangeText={(text) => form.setField('password', text)}
+              autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+              secureTextEntry
+              onSubmitEditing={form.submit}
+            />
+            {mode === 'sign-up' && (
+              <TextField
+                label="Confirm password"
+                value={form.values.confirmPassword}
+                error={form.errors.confirmPassword}
+                onChangeText={(text) => form.setField('confirmPassword', text)}
+                autoComplete="new-password"
+                secureTextEntry
+                onSubmitEditing={form.submit}
+              />
+            )}
+          </View>
+          {form.formError && <Text color="danger">{form.formError}</Text>}
+          <View style={styles.actions}>
+            <Button testID="auth-submit" label={copy.submit} disabled={form.busy} onPress={form.submit} />
+            <Button
+              testID="continue-as-guest"
+              variant="quiet"
+              label="Continue without an account"
+              onPress={form.continueAsGuest}
+            />
+            {config.demoSignIn && (
+              <Button
+                testID="demo-sign-in"
+                variant="soft"
+                label="Skip with a demo account"
+                disabled={form.busy}
+                onPress={form.signInAsDemo}
+              />
+            )}
+            <Button
+              variant="plain"
+              label={copy.switchLabel}
+              onPress={() => form.switchTo(copy.switchRoute)}
+            />
+          </View>
+        </>
+      )}
     </Screen>
   );
 }

@@ -50,6 +50,7 @@ export default function RootLayout() {
             <Stack.Screen name="pick-place" options={{ presentation: 'modal' }} />
             <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
             <Stack.Screen name="sign-up" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="change-password" options={{ presentation: 'modal' }} />
             <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
           </Stack>
         </NavigationTheme>

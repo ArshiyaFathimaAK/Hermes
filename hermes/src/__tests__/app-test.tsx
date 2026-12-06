@@ -1,6 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
+import { authService } from '@/services/auth';
+
 // The whole app on mock services. Copy this shape for a screen or use case test.
 const open = (initialUrl = '/') => renderRouter('./src/app', { initialUrl });
 
@@ -52,7 +54,6 @@ it('applies filters and closes the sheet', async () => {
 });
 
 it('remembers who signed in after the app restarts', async () => {
-  const { authService } = jest.requireActual<typeof import('@/services/auth')>('@/services/auth');
   const restore = jest
     .spyOn(authService, 'currentUser')
     .mockResolvedValue({ id: 'demo-user', name: 'Returning Traveler', email: 'r@example.com' });

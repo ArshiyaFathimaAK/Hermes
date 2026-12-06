@@ -1,5 +1,5 @@
 import type { AuthService } from './contract';
-import { mockAuthService } from './mock';
+import { liveAuthService } from './live';
 
-/** Swap the mock for the real implementation here. Nothing else needs to change. */
-export const authService: AuthService = mockAuthService;
+/** Registration and session restoration use Supabase; the existing sign-in remains unchanged. */
+export const authService: AuthService = liveAuthService;

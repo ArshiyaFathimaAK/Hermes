@@ -1,7 +1,7 @@
 /** App-wide switches. */
 export const config = {
-  /** Shows "Skip with a demo account" on the sign-in screen. Turn off once UC-01/UC-02 are real. */
-  demoSignIn: true,
+  /** Keep demo sign-in available only in the mock-service test suite. */
+  demoSignIn: process.env.NODE_ENV === 'test',
   shareBaseUrl: 'hermes://shared/',
   /**
    * The Python server in /server. Set EXPO_PUBLIC_API_URL in .env.local (see .env.example).

@@ -2,6 +2,10 @@
 const { readdirSync } = require('node:fs');
 const { join } = require('node:path');
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
 const { resetMockTrips } = require('@/services/trips/mock');
 
 // Tests always use the mock services, even after a service is switched to live in its index.ts.

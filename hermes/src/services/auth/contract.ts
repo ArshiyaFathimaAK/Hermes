@@ -9,13 +9,19 @@ export interface SignUpInput extends SignInInput {
   name: string;
 }
 
+export interface SignUpResult {
+  user: User;
+  authenticated: boolean;
+}
+
 /**
  * UC-01 Create Account, UC-02 Log In.
  * Reject with an Error whose message can be shown to the user.
  */
 export interface AuthService {
   signIn(input: SignInInput): Promise<User>;
-  signUp(input: SignUpInput): Promise<User>;
+  signUp(input: SignUpInput): Promise<SignUpResult>;
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
   /** Temporary: see config.demoSignIn. */
   signInAsDemo(): Promise<User>;
   signOut(): Promise<void>;
