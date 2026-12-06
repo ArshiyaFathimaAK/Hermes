@@ -10,14 +10,22 @@ import { useAsync } from '@/utils/use-async';
 
 /** UC-06 View Destination details. */
 export function useActivity(activityId: string) {
-  const { isSaved, toggleActivity, datesForPlace, tripForPlace } = useTrips();
+  const { trips, isSaved, toggleActivity, datesForPlace, tripForPlace } = useTrips();
   const gate = useAccountGate();
+  // Opened from a trip, the trip knows the place even if the server's answer doesn't say.
+  const tripPlaceId = trips
+    .flatMap((trip) => trip.items)
+    .find((item) => item.activityId === activityId)?.placeId;
 
   const state = useAsync(
-    useCallback(async (): Promise<{ activity: ActivityDetail; place: Place }> => {
-      const activity = await activityService.detail(activityId);
-      return { activity, place: await placeService.get(activity.placeId) };
-    }, [activityId]),
+    useCallback(async (): Promise<{ activity: ActivityDetail; place?: Place }> => {
+      const found = await activityService.detail(activityId);
+      const placeId = found.placeId || tripPlaceId;
+      const activity = placeId ? { ...found, placeId } : found;
+      // The details still show when the place can't be found: only weather and saving need it.
+      const place = placeId ? await placeService.get(placeId).catch(() => undefined) : undefined;
+      return { activity, place };
+    }, [activityId, tripPlaceId]),
   );
   const place = state.status === 'ready' ? state.data.place : undefined;
 

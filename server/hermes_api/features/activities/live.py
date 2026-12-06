@@ -27,6 +27,7 @@ from ...config import get_settings
 from ...errors import NotFound, UpstreamUnavailable
 from ...ids import make_id, split_id
 from ...request_cache import CachedCalls, CallLimit, Clock, DiskStore, TtlCache
+from ...sample_data import sample_data
 from ..places.provider import PlaceProvider
 from .mock import MockActivityProvider
 from .models import Activity, ActivityCategory, ActivityDetail, NearbyActivity
@@ -71,6 +72,9 @@ PRICE_LEVELS = {
     "PRICE_LEVEL_EXPENSIVE": 3,
     "PRICE_LEVEL_VERY_EXPENSIVE": 4,
 }
+# Rough spend per person, in USD, for each of Google's price levels: what the trip cost (UC-11)
+# adds up. An estimate, said as one in the app. Places without a price level have no price.
+PRICE_ESTIMATES = {0: 0, 1: 15, 2: 30, 3: 60, 4: 100}
 MINUTES_IN_WEEK = 7 * 24 * 60
 
 # (method, url, headers, query, json body) -> (status code, decoded JSON body)
@@ -194,6 +198,7 @@ def activity_from(entry: dict[str, Any], now: datetime) -> Activity:
         open_now=open_now,
         price_level=level,
         price_label=None if level is None else ("Free" if level == 0 else "$" * level),
+        price_amount=None if level is None else PRICE_ESTIMATES[level],
     )
 
 
@@ -278,6 +283,8 @@ class GoogleActivityProvider:
         )
         # Things saved before this went live (sample ids) still show.
         self._samples = MockActivityProvider()
+        # Places whose lists were asked for since the server started.
+        self._listed: set[str] = set()
 
     # -- the provider's methods
 
@@ -367,14 +374,42 @@ class GoogleActivityProvider:
             return entries
 
         entries = await self._calls.once(f"activities:{place_id}", fetch)
+        self._listed.add(place_id)
         for entry in entries:
             self._calls.cache.put(f"activity:{entry['raw']['id']}", entry)
         return entries
+
+    def _from_lists(self, google_id: str) -> dict[str, Any] | None:
+        """The thing as listed for a place, from memory or the demo store, with its place.
+
+        Opened straight from a trip after a restart, a thing's place isn't in memory yet: the
+        lists already fetched (every sample place's, and any asked for since) still know it.
+        """
+        place_ids = {p["id"] for p in sample_data()["places"]} | self._listed
+        for place_id in sorted(place_ids):
+            key = f"activities:{place_id}"
+            entries = self._calls.cache.get(key)
+            if entries is None and self._store:
+                entries = self._store.get(key)
+            for entry in entries or []:
+                if entry.get("raw", {}).get("id") == google_id:
+                    return entry
+        return None
 
     async def _entry(self, google_id: str) -> dict[str, Any]:
         """One thing to do: from a list already fetched, or from Google by id."""
         if not google_id or "/" in google_id:
             raise NotFound(NOT_FOUND)
+        key = f"activity:{google_id}"
+        known = self._calls.cache.get(key)
+        if known is not None and known.get("placeId"):
+            return known
+        listed = self._from_lists(google_id)
+        if listed is not None:
+            self._calls.cache.put(key, listed)
+            return listed
+        if known is not None:
+            return known
 
         async def fetch() -> dict[str, Any]:
             raw = await self._call(
@@ -390,7 +425,7 @@ class GoogleActivityProvider:
             # Not from a list, so its place and category aren't known.
             return {"category": "sights", "placeId": None, "raw": raw}
 
-        return await self._calls.once(f"activity:{google_id}", fetch)
+        return await self._calls.once(key, fetch)
 
     async def _call(
         self,

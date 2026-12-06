@@ -10,7 +10,8 @@ import { dayOfMonth, formatLong, formatWeekday } from '@/utils/dates';
 
 interface DayTabsProps {
   days: IsoDate[];
-  weather: DailyWeather[];
+  /** Per day; missing where the weather isn't known. */
+  weather: (DailyWeather | undefined)[];
   selected: number;
   onSelect: (day: number) => void;
 }

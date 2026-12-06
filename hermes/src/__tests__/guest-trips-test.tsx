@@ -24,7 +24,8 @@ it('lets a guest start a trip and keeps it on the phone', async () => {
   await saveAsGuestThenOpenTrips();
   expect(await screen.findByTestId('trips-screen')).toBeTruthy();
   expect(await screen.findByRole('header', { name: 'Kyoto' })).toBeTruthy();
-  expect(screen.getByTestId('guest-trips-note')).toBeTruthy();
+  // No prompt to sign in: that's on the Account tab for anyone who wants it.
+  expect(screen.queryByText(/Sign in/)).toBeNull();
   const [trip] = await guestTrips.load();
   expect(trip.placeIds).toEqual(['kyoto']);
   expect(trip.items.map((item) => item.activityId)).toEqual(['fushimi-inari']);
@@ -46,7 +47,8 @@ it('offers a new trip, not sign-in, to a guest without trips', async () => {
 it('moves the trips into the account on sign-in, next to the ones it has', async () => {
   await saveAsGuestThenOpenTrips();
   await screen.findByRole('header', { name: 'Kyoto' });
-  await fireEvent.press(screen.getByText('Sign in'));
+  await pressLabel(/^Account/);
+  await press('open-sign-in');
   await press('demo-sign-in');
 
   const stored = await mockTripService.load('demo-user');

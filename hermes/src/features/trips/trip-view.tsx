@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Trip } from '@/domain/trip';
-import { useDailyWeather } from '@/features/weather';
 import { routes } from '@/navigation/routes';
 import { useTrips } from '@/state/trips';
 import { spacing } from '@/theme';
@@ -11,16 +10,17 @@ import { AsyncView } from '@/ui/async-view';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
 import { IconButton } from '@/ui/icon-button';
-import { ListGroup, ListRow } from '@/ui/list-group';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 import { Text } from '@/ui/text';
 import { daysBetween, eachDay, formatCountdown, formatRange, today } from '@/utils/dates';
 
+import { AddThingsSheet } from './components/add-things-sheet';
 import { CostCard } from './components/cost-card';
 import { DayPlan } from './components/day-plan';
 import { DayTabs } from './components/day-tabs';
 import { DeleteTrip } from './components/delete-trip';
+import { PlanItem } from './components/plan-item';
 import { ScheduleSheet } from './components/schedule-sheet';
 import { ShareSheet } from './components/share-sheet';
 import { StayBanner } from './components/stay-banner';
@@ -29,6 +29,7 @@ import { unscheduledItems } from './plan';
 import { useGenerateItinerary } from './use-generate-itinerary';
 import { useShareTrip } from './use-share-trip';
 import { useTripDetails } from './use-trip-details';
+import { useTripWeather } from './use-trip-weather';
 
 /** Opens on today while traveling, otherwise on the first day. */
 function initialDay(trip: Trip) {
@@ -40,20 +41,25 @@ function initialDay(trip: Trip) {
 export function TripView({ trip }: { trip: Trip }) {
   const { saveError } = useTrips();
   const details = useTripDetails(trip);
-  const weather = useDailyWeather(trip.placeIds[0], trip.dates);
+  // Each day's weather is for the place you're in that day.
+  const daily = useTripWeather(trip);
   const share = useShareTrip(trip);
   const planner = useGenerateItinerary(trip);
   const [pickedDay, setDay] = useState(() => initialDay(trip));
   const [editingId, setEditingId] = useState<string>();
+  const [choosingPlace, setChoosingPlace] = useState(false);
 
   const days = trip.dates ? eachDay(trip.dates) : [];
   const day = Math.min(pickedDay, Math.max(days.length - 1, 0));
-  const daily = weather.status === 'ready' ? weather.data : [];
   const unscheduled = unscheduledItems(trip.items);
   const editing = trip.items.find((item) => item.activityId === editingId);
   const placeId = trip.placeIds[0];
+  const manyPlaces = trip.placeIds.length > 1;
   const openDates = () => router.push(routes.dates(placeId));
-  const addThings = () => router.push(routes.place(placeId));
+  const addPlace = () => router.push(routes.addPlace(trip.id));
+  // With several places, ask which one first.
+  const addThings = () => (manyPlaces ? setChoosingPlace(true) : router.push(routes.place(placeId)));
+  const openThing = (activityId: string) => router.push(routes.activity(activityId));
 
   return (
     <>
@@ -87,19 +93,24 @@ export function TripView({ trip }: { trip: Trip }) {
         <IconButton
           icon="add"
           variant="primary"
-          label={`Add things to do in ${trip.name}`}
+          label={manyPlaces ? 'Add things to do' : `Add things to do in ${trip.name}`}
           onPress={addThings}
         />
       </View>
       {(saveError ?? share.error) && <Text color="danger">{saveError ?? share.error}</Text>}
 
       <AsyncView state={details}>
-        {({ places, activities, stays }) => (
+        {({ places, activities, stays }) => {
+          // Each thing says where it is when the trip has several places.
+          const placeNames = manyPlaces
+            ? new Map(places.map((place) => [place.id, place.name]))
+            : undefined;
+          return (
           <>
             <TripPlaces
               places={places}
               onOpen={(id) => router.push(routes.place(id))}
-              onAdd={() => router.push(routes.addPlace(trip.id))}
+              onAdd={addPlace}
             />
             <View style={styles.banners}>
               {places.map((place) => {
@@ -125,6 +136,8 @@ export function TripView({ trip }: { trip: Trip }) {
                   items={trip.items}
                   activities={activities}
                   weather={daily[day]}
+                  placeNames={placeNames}
+                  onOpenItem={(item) => openThing(item.activityId)}
                   onPressItem={(item) => setEditingId(item.activityId)}
                   onAdd={addThings}
                 />
@@ -154,17 +167,18 @@ export function TripView({ trip }: { trip: Trip }) {
 
             {unscheduled.length > 0 && (
               <Section title="Saved, not on a day yet" tone="strong">
-                <ListGroup>
+                <View style={styles.items}>
                   {unscheduled.map((item) => (
-                    <ListRow
+                    <PlanItem
                       key={item.activityId}
                       testID={`unscheduled-${item.activityId}`}
-                      title={activities.get(item.activityId)?.name ?? 'No longer available'}
-                      subtitle={activities.get(item.activityId)?.type}
-                      onPress={() => setEditingId(item.activityId)}
+                      activity={activities.get(item.activityId)}
+                      placeName={placeNames?.get(item.placeId)}
+                      onOpen={() => openThing(item.activityId)}
+                      onEdit={() => setEditingId(item.activityId)}
                     />
                   ))}
-                </ListGroup>
+                </View>
               </Section>
             )}
             {trip.items.length === 0 && (
@@ -185,8 +199,23 @@ export function TripView({ trip }: { trip: Trip }) {
                 onClose={() => setEditingId(undefined)}
               />
             )}
+            {choosingPlace && (
+              <AddThingsSheet
+                places={places}
+                onPick={(id) => {
+                  setChoosingPlace(false);
+                  router.push(routes.place(id));
+                }}
+                onAddPlace={() => {
+                  setChoosingPlace(false);
+                  addPlace();
+                }}
+                onClose={() => setChoosingPlace(false)}
+              />
+            )}
           </>
-        )}
+          );
+        }}
       </AsyncView>
 
       {share.link && (
@@ -206,4 +235,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1, gap: spacing.sm },
   dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
   banners: { gap: spacing.sm },
+  items: { gap: spacing.sm },
 });

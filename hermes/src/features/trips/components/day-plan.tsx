@@ -20,12 +20,26 @@ interface DayPlanProps {
   items: TripItem[];
   activities: Map<string, Activity>;
   weather?: DailyWeather;
-  /** Leave both out for a read-only plan. */
+  /** Place names by id, when the trip has several, so each thing says where it is. */
+  placeNames?: Map<string, string>;
+  /** Opens a thing's details. */
+  onOpenItem?: (item: TripItem) => void;
+  /** Opens a thing's plan sheet. Leave this and onAdd out for a read-only plan. */
   onPressItem?: (item: TripItem) => void;
   onAdd?: () => void;
 }
 
-export function DayPlan({ day, date, items, activities, weather, onPressItem, onAdd }: DayPlanProps) {
+export function DayPlan({
+  day,
+  date,
+  items,
+  activities,
+  weather,
+  placeNames,
+  onOpenItem,
+  onPressItem,
+  onAdd,
+}: DayPlanProps) {
   const formatTemp = useTemperature();
   return (
     <View style={styles.plan}>
@@ -55,7 +69,9 @@ export function DayPlan({ day, date, items, activities, weather, onPressItem, on
                 key={item.activityId}
                 testID={`plan-${item.activityId}`}
                 activity={activities.get(item.activityId)}
-                onPress={onPressItem && (() => onPressItem(item))}
+                placeName={placeNames?.get(item.placeId)}
+                onOpen={onOpenItem && (() => onOpenItem(item))}
+                onEdit={onPressItem && (() => onPressItem(item))}
               />
             ))}
             {slotItems.length === 0 &&

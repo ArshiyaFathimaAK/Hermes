@@ -126,9 +126,11 @@ def test_maps_what_google_knows_and_hides_the_rest():
     assert first.image_url == "/activities/photos/places/G1/photos/P1"
     assert first.photo_credit == "Photo: A. Photographer"
     assert (food.price_level, food.price_label) == (3, "$$$")
+    # The trip cost adds up a rough per-person estimate from the price level.
+    assert food.price_amount == live.PRICE_ESTIMATES[3] == 60
     # No hours, summary or price from Google: nothing is made up.
     assert (second.status, second.open_now, second.summary) == ("Hours not listed", False, None)
-    assert second.price_level is None and second.duration is None
+    assert second.price_level is None and second.price_amount is None and second.duration is None
 
 
 def test_searches_near_the_place_with_the_key_in_a_header():
@@ -246,3 +248,17 @@ def test_the_list_route_leaves_out_unknowns(app, client):
     second = client.get("/places/kyoto/activities").json()[1]
     assert "summary" not in second and "priceLevel" not in second
     assert live.review_count(1234) == "1.2k" and live.review_count(87) == "87"
+
+
+def test_a_thing_opened_from_a_trip_after_a_restart_keeps_its_place(tmp_path):
+    before = provider(store=DiskStore(tmp_path))
+    run(before.list_for_place("kyoto"))
+
+    # A restart: nothing in memory. Opening a thing straight away (as from a trip) still knows
+    # its place, from the stored list, and asks Google nothing.
+    google = FakeGoogle()
+    after = provider(google, store=DiskStore(tmp_path))
+    detail = run(after.detail("google:G3"))
+    assert detail.place_id == "kyoto" and detail.category == "food"
+    assert detail.nearby  # "Close by" works too: it needs the place.
+    assert google.calls == []

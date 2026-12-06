@@ -35,6 +35,15 @@ export function ScheduleSheet({ trip, item, name, days, onClose }: ScheduleSheet
       title={name}
       onClose={onClose}
       footer={<Button label="Done" onPress={onClose} />}>
+      <Button
+        variant="plain"
+        icon="external"
+        label="See details"
+        onPress={() => {
+          onClose();
+          router.push(routes.activity(item.activityId));
+        }}
+      />
       {days.length > 0 && (
         <>
           <Section title="Day">
@@ -85,14 +94,6 @@ export function ScheduleSheet({ trip, item, name, days, onClose }: ScheduleSheet
         </Section>
       )}
       <View style={styles.wrap}>
-        <Button
-          variant="plain"
-          label="See details"
-          onPress={() => {
-            onClose();
-            router.push(routes.activity(item.activityId));
-          }}
-        />
         <Button
           variant="plain"
           label="Remove from trip"
