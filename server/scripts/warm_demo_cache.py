@@ -54,6 +54,11 @@ class Warmer:
         started = time.monotonic()
         try:
             response = self.client.get(path, params=params or None)
+            if response.status_code == 503 and "busy" in response.text:
+                # The server's per-minute limit: wait for it to reset, then try once more.
+                time.sleep(61)
+                started = time.monotonic()
+                response = self.client.get(path, params=params or None)
         except httpx.HTTPError as error:
             self.failed.append(f"{path}: {error}")
             return None

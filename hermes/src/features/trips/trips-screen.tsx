@@ -1,9 +1,12 @@
 import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
 import { routes } from '@/navigation/routes';
 import { useSession } from '@/state/session';
 import { useTrips } from '@/state/trips';
+import { spacing } from '@/theme';
 import { AsyncView } from '@/ui/async-view';
+import { Button } from '@/ui/button';
 import { Message } from '@/ui/message';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
@@ -22,6 +25,18 @@ export function TripsScreen() {
         {() =>
           activeTrip ? (
             <>
+              {!user && (
+                <View testID="guest-trips-note" style={styles.note}>
+                  <Text variant="caption" color="textMuted" style={styles.fill}>
+                    Your trips are saved on this phone. Sign in to keep them in an account.
+                  </Text>
+                  <Button
+                    variant="plain"
+                    label="Sign in"
+                    onPress={() => router.push(routes.signIn)}
+                  />
+                </View>
+              )}
               <TripTabs
                 trips={trips}
                 activeId={activeTrip.id}
@@ -45,9 +60,9 @@ export function TripsScreen() {
               ) : (
                 <Message
                   testID="guest-trips"
-                  title="Sign in to plan trips"
-                  body="You can search, browse and check the weather without an account."
-                  action={{ label: 'Sign in', onPress: () => router.push(routes.signIn) }}
+                  title="No trips yet"
+                  body="Start one now, no account needed. Your trips join your account when you sign in."
+                  action={{ label: 'New trip', onPress: startTrip }}
                 />
               )}
             </>
@@ -57,3 +72,8 @@ export function TripsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  note: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  fill: { flex: 1 },
+});

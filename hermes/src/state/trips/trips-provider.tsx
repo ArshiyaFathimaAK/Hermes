@@ -11,14 +11,16 @@ import type { DateRange } from '@/domain/dates';
 import type { Trip, TripSchedule } from '@/domain/trip';
 import { tripService } from '@/services/trips';
 import { diffTrips } from '@/services/trips/changes';
+import { guestTrips } from '@/services/trips/guest';
 import { useSession } from '@/state/session';
 import { today } from '@/utils/dates';
 import { useAsync, type AsyncState } from '@/utils/use-async';
 
+import { moveGuestTripsTo } from './move-guest-trips';
 import * as logic from './trip-logic';
 
 interface TripsStore {
-  /** Guests always have an empty, ready list. */
+  /** Signed in: the account's trips. Guests: trips kept on this phone until they sign in. */
   state: AsyncState<Trip[]>;
   /** Soonest first. */
   trips: Trip[];
@@ -47,21 +49,35 @@ interface TripsStore {
 const TripsContext = createContext<TripsStore | null>(null);
 
 const NO_TRIPS: Trip[] = [];
+/** Whose trips are on screen when nobody is signed in. */
+const GUEST = 'guest';
 
 export function TripsProvider({ children }: PropsWithChildren) {
   const { user } = useSession();
   const userId = user?.id;
+  const owner = userId ?? GUEST;
 
   // Bumped to load again from storage, after a save fails.
   const [loadCount, setLoadCount] = useState(0);
   const load = useCallback(
-    () => (userId ? tripService.load(userId) : Promise.resolve(NO_TRIPS)),
+    async () => {
+      if (!userId) return guestTrips.load();
+      // Just signed in: trips made as a guest join the account first.
+      await moveGuestTripsTo(userId);
+      return tripService.load(userId);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadCount only forces a reload
     [userId, loadCount],
   );
   const loaded = useAsync(load);
 
   const [edited, setEdited] = useState<{ userId: string; trips: Trip[] }>();
+  // Signing in or out starts again from what's stored: a guest's edits moved into the account.
+  const [editsOwner, setEditsOwner] = useState(owner);
+  if (editsOwner !== owner) {
+    setEditsOwner(owner);
+    setEdited(undefined);
+  }
   const [activeTripId, setActiveTripId] = useState<string>();
   // Dates picked before a trip exists, so guests can check the weather too.
   const [draftDates, setDraftDates] = useState<Record<string, DateRange>>({});
@@ -69,21 +85,24 @@ export function TripsProvider({ children }: PropsWithChildren) {
   // Saves run one after another, so storage receives changes in the order they were made.
   const saving = useRef<Promise<void>>(Promise.resolve());
 
-  const hasEdits = edited !== undefined && edited.userId === userId;
-  const state: AsyncState<Trip[]> = !userId
-    ? { status: 'ready', data: NO_TRIPS }
-    : hasEdits
-      ? { status: 'ready', data: edited.trips }
-      : loaded;
+  const hasEdits = edited !== undefined && edited.userId === owner;
+  const state: AsyncState<Trip[]> = hasEdits ? { status: 'ready', data: edited.trips } : loaded;
   const trips = state.status === 'ready' ? logic.sortTrips(state.data, today()) : NO_TRIPS;
 
   function commit(next: Trip[]) {
     // Never save over trips that haven't loaded yet.
-    if (!userId || state.status !== 'ready') return;
+    if (state.status !== 'ready') return;
     const changes = diffTrips(state.data, next);
     if (changes.length === 0) return;
-    setEdited({ userId, trips: next });
+    setEdited({ userId: owner, trips: next });
     setSaveError(undefined);
+    if (!userId) {
+      // A guest's trips stay on this phone until they sign in.
+      saving.current = saving.current.then(() =>
+        guestTrips.save(next).catch(() => setSaveError('Your last change could not be saved.')),
+      );
+      return;
+    }
     saving.current = saving.current.then(() =>
       tripService.apply(userId, changes).catch(() => {
         // What's stored may now differ from the screen, so show what's really stored.

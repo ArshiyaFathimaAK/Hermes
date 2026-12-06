@@ -52,8 +52,8 @@ it('goes back to Explore from a place opened there', async () => {
 
 it('opens the trip from a place in Explore', async () => {
   await renderRouter('./src/app', { initialUrl: '/place/lisbon' });
+  // Guests save without an account, so the trip exists straight away.
   await press('save-miradouro');
-  await press('demo-sign-in');
   await press('trip-bar');
   expect(screen).toHavePathname('/trips');
   expect(await screen.findByTestId('new-trip')).toBeTruthy();
@@ -73,7 +73,6 @@ describe('View plan', () => {
   it('from Explore, before Trips was ever opened', async () => {
     await renderRouter('./src/app', { initialUrl: '/place/lisbon' });
     await press('save-miradouro');
-    await press('demo-sign-in');
     await press('trip-bar');
     expect(await screen.findByTestId('new-trip')).toBeTruthy();
   });

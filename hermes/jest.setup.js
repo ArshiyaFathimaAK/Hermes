@@ -30,6 +30,8 @@ for (const mockServiceName of mockServiceNames) {
 
 // Mock data lives in memory, so start every test from the same place.
 beforeEach(resetMockTrips);
+// A guest's trips are kept on the phone (AsyncStorage): start every test without any.
+beforeEach(() => require('@react-native-async-storage/async-storage').clear());
 
 // Navigators log instead of throwing when they can't do what was asked. Make that fail the test.
 let consoleError;

@@ -15,18 +15,19 @@ it('lets a guest search and open a place', async () => {
   expect(await screen.findByTestId('activity-belem')).toBeTruthy();
 });
 
-it('asks a guest to sign in before saving, and lets them skip', async () => {
+it('lets a guest save without an account', async () => {
   await open('/place/lisbon');
   await press('save-belem');
-  expect(await screen.findByTestId('sign-in-screen')).toBeTruthy();
-  await press('continue-as-guest');
+  expect(screen.queryByTestId('sign-in-screen')).toBeNull();
+  expect(await screen.findByLabelText(/1 thing saved/)).toBeTruthy();
   expect(screen).toHavePathname('/place/lisbon');
 });
 
 it('saves with the demo account', async () => {
-  await open('/place/lisbon');
-  await press('save-miradouro');
+  await open('/sign-in');
   await press('demo-sign-in');
+  await fireEvent.changeText(await screen.findByTestId('place-search'), 'Lis');
+  await press('place-lisbon');
   await press('save-miradouro');
   expect(await screen.findByLabelText(/4 things saved/)).toBeTruthy();
 });
