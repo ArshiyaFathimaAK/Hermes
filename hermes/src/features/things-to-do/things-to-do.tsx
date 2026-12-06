@@ -45,7 +45,7 @@ export function ThingsToDo({ place }: { place: Place }) {
             />
             <View style={styles.list}>
               <Text variant="caption" color="textMuted">
-                Places from Google · Tours from Viator · Times from city center
+                Places, ratings and photos from Google
               </Text>
               {visible.length === 0 && (
                 <Message

@@ -26,7 +26,7 @@ import httpx
 from ...config import get_settings
 from ...errors import NotFound, UpstreamUnavailable
 from ...ids import make_id, split_id
-from ...request_cache import CachedCalls, CallLimit, Clock, TtlCache
+from ...request_cache import CachedCalls, CallLimit, Clock, DiskStore, TtlCache
 from ..places.provider import PlaceProvider
 from .links import ADULTS, BOOKING_SITE, booking_url, maps_url
 from .mock import NOT_FOUND, MockStayProvider
@@ -252,13 +252,15 @@ class LiteApiStayProvider:
         api_key: str,
         *,
         places: PlaceProvider,
+        store: DiskStore | None = None,
         send: Send = send_with_httpx,
         clock: Clock = time.monotonic,
     ):
         self._api_key = api_key
         self._places = places
         self._send = send
-        self._calls = CachedCalls(TtlCache(HOTELS_SECONDS, CACHE_SIZE, clock))
+        # With DEMO_CACHE_DIR, lists, prices and details are also kept on disk (see request_cache).
+        self._calls = CachedCalls(TtlCache(HOTELS_SECONDS, CACHE_SIZE, clock), store)
         self._limit = CallLimit(CALLS_PER_MINUTE, service="LiteAPI", busy=BUSY, clock=clock)
         # Stays saved before lodging went live (sample ids) still show.
         self._samples = MockStayProvider()
@@ -350,14 +352,23 @@ class LiteApiStayProvider:
         def own(hotel_id: str) -> str:
             return f"price:{hotel_id}:{body['checkin']}:{body['checkout']}"
 
-        known = {i: self._calls.cache.get(own(i)) for i in ids}
+        store = self._calls.store
+
+        def known_price(hotel_id: str) -> Any:
+            price = self._calls.cache.get(own(hotel_id))
+            return price if price is not None or store is None else store.get(own(hotel_id))
+
+        known = {i: known_price(i) for i in ids}
         if all(price is not None for price in known.values()):
             prices = {i: price for i, price in known.items() if price}
         else:
             key = f"prices:{body['checkin']}:{body['checkout']}:{','.join(ids)}"
             prices = await self._calls.once(key, fetch, seconds=PRICES_SECONDS)
             for i in ids:
-                self._calls.cache.put(own(i), prices.get(i, ()), PRICES_SECONDS)
+                price = prices.get(i, ())
+                self._calls.cache.put(own(i), price, PRICES_SECONDS)
+                if store:  # Demo disk store: opening a stay after a restart needs no call.
+                    store.put(own(i), list(price))
         for stay in stays:
             price = prices.get(split_id(stay.id)[1])
             if price:

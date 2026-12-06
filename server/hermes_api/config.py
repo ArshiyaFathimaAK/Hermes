@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     # Optional, for reasoning models: "low" answers faster. Leave empty for models without it.
     openai_reasoning_effort: str = ""
 
+    # DEMOS ONLY. A folder (e.g. ".demo-cache") where things to do, their photos and lodging are
+    # kept on disk, so a restart doesn't ask Google or LiteAPI again. Nothing in it expires:
+    # delete the folder to purge it, and leave this empty for a normal deployment.
+    demo_cache_dir: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

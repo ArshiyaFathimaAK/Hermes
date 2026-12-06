@@ -33,10 +33,11 @@ def get_stay_provider() -> StayProvider:
     """One provider for the whole server, so every request shares its cache and call limit."""
     api_key = get_settings().liteapi_api_key
     if api_key:
+        from ...request_cache import demo_store
         from ..places.provider import get_place_provider
         from .live import LiteApiStayProvider
 
-        return LiteApiStayProvider(api_key, places=get_place_provider())
+        return LiteApiStayProvider(api_key, places=get_place_provider(), store=demo_store("stays"))
 
     from .mock import MockStayProvider
 

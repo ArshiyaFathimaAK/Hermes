@@ -13,7 +13,11 @@ export const mockPlaceService: PlaceService = {
     if (!place) throw new Error('We could not find that place.');
     return place;
   },
+  /**
+   * Every sample place, A to Z: the places the demo covers, so people know what to try.
+   * Real recent places (Supabase `recent_places`) replace this with the live service.
+   */
   async recent() {
-    return samplePlaces.filter((p) => ['lisbon', 'kyoto', 'denver'].includes(p.id));
+    return [...samplePlaces].sort((a, b) => a.name.localeCompare(b.name));
   },
 };

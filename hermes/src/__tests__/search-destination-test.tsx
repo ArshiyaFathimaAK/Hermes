@@ -26,7 +26,7 @@ it('does not search for a single letter', async () => {
   const search = jest.spyOn(mockPlaceService, 'search');
   const field = await openExplore();
   await fireEvent.changeText(field, 'L');
-  expect(await screen.findByText('Recent')).toBeTruthy();
+  expect(await screen.findByText('Places to explore')).toBeTruthy();
   // The router's test setup uses fake timers: move the clock well past the search delay.
   await act(async () => jest.advanceTimersByTime(1000));
   expect(search).not.toHaveBeenCalled();

@@ -6,10 +6,13 @@ bug or a busy hour can't use up a key's quota. Used by places and stays.
 """
 
 import asyncio
+import hashlib
+import json
 import logging
 import time
 from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 from .errors import UpstreamUnavailable
@@ -61,11 +64,66 @@ class CallLimit:
         self._calls.append(now)
 
 
-class CachedCalls:
-    """A cache plus sharing: `await once(key, fetch)` calls `fetch` only when nobody has lately."""
+class DiskStore:
+    """Answers kept on disk so they survive a restart. For demos only: see DEMO_CACHE_DIR.
 
-    def __init__(self, cache: TtlCache):
+    Nothing here expires: delete the folder to purge it. Values must be JSON (dicts, lists,
+    numbers, text); photos are kept as bytes with get_bytes / put_bytes.
+    """
+
+    def __init__(self, folder: str | Path):
+        self.folder = Path(folder)
+        self.folder.mkdir(parents=True, exist_ok=True)
+
+    def _path(self, key: str, suffix: str) -> Path:
+        return self.folder / (hashlib.sha256(key.encode()).hexdigest() + suffix)
+
+    def get(self, key: str) -> Any | None:
+        try:
+            return json.loads(self._path(key, ".json").read_text(encoding="utf-8"))["value"]
+        except (OSError, ValueError, KeyError):
+            return None
+
+    def put(self, key: str, value: Any) -> None:
+        self._write(self._path(key, ".json"), json.dumps({"key": key, "value": value}).encode())
+
+    def get_bytes(self, key: str) -> bytes | None:
+        try:
+            return self._path(key, ".bin").read_bytes()
+        except OSError:
+            return None
+
+    def put_bytes(self, key: str, value: bytes) -> None:
+        self._write(self._path(key, ".bin"), value)
+
+    @staticmethod
+    def _write(path: Path, data: bytes) -> None:
+        # Write then rename, so a crash never leaves half a file behind.
+        temporary = path.with_suffix(path.suffix + ".tmp")
+        temporary.write_bytes(data)
+        temporary.replace(path)
+
+
+def demo_store(name: str) -> DiskStore | None:
+    """The demo disk store for one provider, or None (the normal case) without DEMO_CACHE_DIR."""
+    from .config import get_settings
+
+    folder = get_settings().demo_cache_dir
+    if not folder:
+        return None
+    logger.warning("Keeping %s answers on disk in %s (DEMO_CACHE_DIR).", name, folder)
+    return DiskStore(Path(folder) / name)
+
+
+class CachedCalls:
+    """A cache plus sharing: `await once(key, fetch)` calls `fetch` only when nobody has lately.
+
+    With a DiskStore, answers are also written to disk and read back after a restart.
+    """
+
+    def __init__(self, cache: TtlCache, store: DiskStore | None = None):
         self.cache = cache
+        self.store = store
         self._pending: dict[str, asyncio.Future[Any]] = {}
 
     async def once(
@@ -74,6 +132,10 @@ class CachedCalls:
         cached = self.cache.get(key)
         if cached is not None:
             return cached
+        stored = self.store.get(key) if self.store else None
+        if stored is not None:
+            self.cache.put(key, stored, seconds)
+            return stored
         if key in self._pending:
             return await asyncio.shield(self._pending[key])
         future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
@@ -81,6 +143,8 @@ class CachedCalls:
         try:
             value = await fetch()
             self.cache.put(key, value, seconds)
+            if self.store:
+                self.store.put(key, value)
             future.set_result(value)
             return value
         except Exception as error:

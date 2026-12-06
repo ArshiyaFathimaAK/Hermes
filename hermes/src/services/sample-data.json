@@ -56,6 +56,48 @@
       "region": "Mexico",
       "latitude": 19.43,
       "longitude": -99.13
+    },
+    {
+      "id": "paris",
+      "name": "Paris",
+      "region": "France",
+      "latitude": 48.86,
+      "longitude": 2.35
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo",
+      "region": "Japan",
+      "latitude": 35.68,
+      "longitude": 139.69
+    },
+    {
+      "id": "new-york",
+      "name": "New York",
+      "region": "New York, USA",
+      "latitude": 40.71,
+      "longitude": -74.01
+    },
+    {
+      "id": "rome",
+      "name": "Rome",
+      "region": "Italy",
+      "latitude": 41.9,
+      "longitude": 12.5
+    },
+    {
+      "id": "barcelona",
+      "name": "Barcelona",
+      "region": "Spain",
+      "latitude": 41.39,
+      "longitude": 2.17
+    },
+    {
+      "id": "london",
+      "name": "London",
+      "region": "United Kingdom",
+      "latitude": 51.51,
+      "longitude": -0.13
     }
   ],
   "activities": [

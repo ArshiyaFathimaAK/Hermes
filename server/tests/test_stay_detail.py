@@ -144,3 +144,25 @@ def test_an_unknown_sample_stay_is_a_404(client):
     response = client.get("/stays/nowhere")
     assert response.status_code == 404
     assert response.json() == {"error": "We could not find that stay."}
+
+
+def test_the_demo_store_keeps_lodging_and_prices_across_a_restart(tmp_path):
+    from hermes_api.request_cache import DiskStore
+
+    first = FakeLiteApi()
+    before = LiteApiStayProvider(
+        "test-key", places=MockPlaceProvider(), send=first, store=DiskStore(tmp_path)
+    )
+    run(before.list_for_place("kyoto", TWO_NIGHTS))
+    run(before.detail(BLOSSOM, TWO_NIGHTS))
+
+    # After a restart: the list, its prices and the hotel's page all come from disk.
+    second = FakeLiteApi()
+    after = LiteApiStayProvider(
+        "test-key", places=MockPlaceProvider(), send=second, store=DiskStore(tmp_path)
+    )
+    stays = run(after.list_for_place("kyoto", TWO_NIGHTS))
+    detail = run(after.detail(BLOSSOM, TWO_NIGHTS))
+    assert second.calls == []
+    assert any(s.id == BLOSSOM and s.nightly == 119.99 for s in stays)
+    assert detail.nightly == 119.99 and detail.free_cancellation is True

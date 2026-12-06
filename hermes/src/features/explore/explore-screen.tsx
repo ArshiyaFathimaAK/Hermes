@@ -37,7 +37,10 @@ export function ExploreScreen() {
         <AsyncView state={results}>
           {(places) =>
             places.length === 0 ? (
-              <Message title="No places match that yet" body="Try a city name." />
+              <Message
+                title="No places match that yet"
+                body="Clear the search to see every place you can explore."
+              />
             ) : (
               <ListGroup>
                 {places.map((place) => (
@@ -58,12 +61,12 @@ export function ExploreScreen() {
           <AsyncView state={recent}>
             {(places) =>
               places.length > 0 && (
-                <Section title="Recent">
+                <Section title="Places to explore">
                   <View style={styles.chips}>
                     {places.map((place) => (
                       <Chip
                         key={place.id}
-                        icon="clock"
+                        icon="pin"
                         label={place.name}
                         onPress={() => openPlace(place)}
                       />

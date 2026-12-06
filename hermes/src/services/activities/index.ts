@@ -1,5 +1,5 @@
 import type { ActivityService } from './contract';
-import { mockActivityService } from './mock';
+import { liveActivityService } from './live';
 
-/** Swap the mock for the real implementation here. Nothing else needs to change. */
-export const activityService: ActivityService = mockActivityService;
+/** Live: needs the server running (see AGENTS.md at the repository root). Tests use mock.ts instead. */
+export const activityService: ActivityService = liveActivityService;

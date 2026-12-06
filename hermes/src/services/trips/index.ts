@@ -1,5 +1,5 @@
 import type { TripService } from './contract';
-import { mockTripService } from './mock';
+import { liveTripService } from './live';
 
-/** Swap the mock for the real implementation here. Nothing else needs to change. */
-export const tripService: TripService = mockTripService;
+/** Live: trips are stored in Supabase for the signed-in person. Tests use mock.ts instead. */
+export const tripService: TripService = liveTripService;

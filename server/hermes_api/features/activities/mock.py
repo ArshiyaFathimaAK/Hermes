@@ -32,3 +32,7 @@ class MockActivityProvider:
                 **extra,
             }
         )
+
+    async def photo(self, name: str) -> bytes:
+        """Sample things to do use images bundled with the app, so there are none here."""
+        raise NotFound("We could not find that photo.")
