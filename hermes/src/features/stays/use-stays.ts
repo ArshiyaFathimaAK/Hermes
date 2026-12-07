@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import type { DateRange } from '@/domain/dates';
 import { stayService } from '@/services/stays';
 import type { FilterValues } from '@/ui/filter-sheet';
+import { stayDates } from '@/utils/dates';
 import { useAsync } from '@/utils/use-async';
 
 import { filterStays, type StaySort } from './filter-stays';
@@ -10,8 +11,9 @@ import { filterStays, type StaySort } from './filter-stays';
 /** UC-05 and UC-06 for lodging. Prices are for `dates`; without them nothing is asked for. */
 export function useStays(placeId: string, dates: DateRange | undefined) {
   // Strings, not the object: a new object with the same days must not search again.
-  const start = dates?.start;
-  const end = dates?.end;
+  const nights = dates && stayDates(dates);
+  const start = nights?.start;
+  const end = nights?.end;
   const all = useAsync(
     useCallback(
       () =>

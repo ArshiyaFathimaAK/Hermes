@@ -33,6 +33,7 @@ interface TripsStore {
   /** Starts a new trip and makes it the active one. */
   createTrip: (place: logic.PlaceRef) => void;
   deleteTrip: (tripId: string) => void;
+  renameTrip: (tripId: string, name: string) => void;
   removeItem: (tripId: string, activityId: string) => void;
   toggleActivity: (place: logic.PlaceRef, activityId: string) => void;
   toggleStay: (place: logic.PlaceRef, stayId: string) => void;
@@ -138,6 +139,7 @@ export function TripsProvider({ children }: PropsWithChildren) {
       commit(logic.deleteTrip(trips, tripId));
       if (activeTrip?.id === tripId) setActiveTripId(undefined);
     },
+    renameTrip: (tripId, name) => commit(logic.renameTrip(trips, tripId, name)),
     removeItem: (tripId, activityId) => commit(logic.removeItem(trips, tripId, activityId)),
     toggleActivity: (place, activityId) =>
       commit(

@@ -23,6 +23,11 @@ export function daysBetween(start: IsoDate, end: IsoDate) {
   return Math.round((toUtc(end) - toUtc(start)) / DAY_MS);
 }
 
+/** The nights to price a stay for: a one-day trip stays the night of that day. */
+export function stayDates(dates: DateRange): DateRange {
+  return dates.end > dates.start ? dates : { start: dates.start, end: addDays(dates.start, 1) };
+}
+
 /** Every day in the range, both ends included. */
 export function eachDay({ start, end }: DateRange): IsoDate[] {
   return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i));

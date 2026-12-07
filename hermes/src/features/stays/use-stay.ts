@@ -6,7 +6,7 @@ import { placeService } from '@/services/places';
 import { stayService } from '@/services/stays';
 import { useAccountGate } from '@/state/session';
 import { useTrips } from '@/state/trips';
-import { daysBetween } from '@/utils/dates';
+import { daysBetween, stayDates } from '@/utils/dates';
 import { useAsync } from '@/utils/use-async';
 
 /** UC-06 one stay's own screen: its details, priced for the trip's dates, and choosing it. */
@@ -15,14 +15,16 @@ export function useStay(stayId: string, placeId: string) {
   const gate = useAccountGate();
 
   const dates = datesForPlace(placeId);
-  const state = useStayAndPlace(stayId, placeId, dates?.start, dates?.end);
+  // A one-day trip is priced as that night.
+  const nights = dates && stayDates(dates);
+  const state = useStayAndPlace(stayId, placeId, nights?.start, nights?.end);
   const place = state.status === 'ready' ? state.data.place : undefined;
   const trip = tripForPlace(placeId);
 
   return {
     state,
     dates,
-    nights: dates ? daysBetween(dates.start, dates.end) : 0,
+    nights: nights ? daysBetween(nights.start, nights.end) : 0,
     chosen: trip?.stayIds[placeId] === stayId,
     tripName: trip?.name,
     toggleChosen: () => {

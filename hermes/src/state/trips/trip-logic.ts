@@ -113,6 +113,12 @@ export function removeItem(trips: Trip[], tripId: string, activityId: string) {
   }));
 }
 
+/** Spaces around the name are dropped, and an empty name keeps the old one. */
+export function renameTrip(trips: Trip[], tripId: string, name: string) {
+  const trimmed = name.trim();
+  return trimmed ? updateTrip(trips, tripId, (trip) => ({ ...trip, name: trimmed })) : trips;
+}
+
 export const deleteTrip = (trips: Trip[], tripId: string) =>
   trips.filter((trip) => trip.id !== tripId);
 

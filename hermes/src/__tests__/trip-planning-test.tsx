@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { mockActivityService } from '@/services/activities/mock';
@@ -77,10 +77,36 @@ it('opens details from the trip even when the answer leaves out its place', asyn
 
 it('sends just the link when sharing, so it pastes cleanly', async () => {
   const { Share } = jest.requireActual<typeof import('react-native')>('react-native');
-  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
   await openTrip();
   await press('share-trip');
   await fireEvent.press(await screen.findByText('Send link'));
   expect(share).toHaveBeenCalledWith({ title: 'Lisbon', message: 'hermes://shared/demo-trip-lisbon' });
   share.mockRestore();
+});
+
+it('opens a thing’s details from a shared trip', async () => {
+  await openTrip();
+  await press('share-trip');
+  await press('preview-share');
+  const shared = within(await screen.findByTestId('shared-trip-screen'));
+  await fireEvent.press(await shared.findByTestId('plan-belem'));
+  expect(await screen.findByTestId('activity-screen')).toBeTruthy();
+  expect(screen).toHavePathname('/activity/belem');
+});
+
+it('renames a trip from the pencil beside its name', async () => {
+  await openTrip();
+  await press('rename-trip');
+  const field = await screen.findByTestId('trip-name-field');
+  await fireEvent.changeText(field, '  Lisbon with friends ');
+  await press('save-trip-name');
+  expect(await screen.findByRole('header', { name: 'Lisbon with friends' })).toBeTruthy();
+});
+
+it('keeps the old name when the new one is empty', async () => {
+  await openTrip();
+  await press('rename-trip');
+  await fireEvent.changeText(await screen.findByTestId('trip-name-field'), '   ');
+  expect(screen.getByTestId('save-trip-name')).toBeDisabled();
 });

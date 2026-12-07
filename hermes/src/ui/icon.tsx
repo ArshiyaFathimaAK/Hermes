@@ -15,6 +15,7 @@ const ICONS = {
   clock: pair('clock', 'schedule'),
   close: pair('xmark', 'close'),
   cloudy: pair('cloud', 'cloud'),
+  edit: pair('pencil', 'edit'),
   directions: pair('arrow.triangle.turn.up.right.diamond', 'directions'),
   external: pair('arrow.up.right', 'open_in_new'),
   filters: pair('slider.horizontal.3', 'tune'),

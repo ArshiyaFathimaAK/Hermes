@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { DayPlan, StayBanner, useTripDetails } from '@/features/trips';
 import { useDailyWeather } from '@/features/weather';
-import { goBack } from '@/navigation/routes';
+import { goBack, routes } from '@/navigation/routes';
 import type { SharedTrip } from '@/services/sharing/contract';
 import { spacing } from '@/theme';
 import { AsyncView } from '@/ui/async-view';
@@ -30,6 +31,8 @@ function SharedTripView({ trip }: { trip: SharedTrip }) {
   const weather = useDailyWeather(trip.placeIds[0], trip.dates);
   const days = trip.dates ? eachDay(trip.dates) : [];
   const unscheduled = trip.items.filter((item) => !item.schedule);
+  // View only, but each thing still opens its details.
+  const open = (activityId: string) => router.push(routes.activity(activityId));
 
   return (
     <>
@@ -60,6 +63,7 @@ function SharedTripView({ trip }: { trip: SharedTrip }) {
                 items={trip.items}
                 activities={activities}
                 weather={weather.status === 'ready' ? weather.data[day] : undefined}
+                onOpenItem={(item) => open(item.activityId)}
               />
             ))}
             {unscheduled.length > 0 && (
@@ -68,7 +72,11 @@ function SharedTripView({ trip }: { trip: SharedTrip }) {
                   {unscheduled.map((item) => (
                     <ListRow
                       key={item.activityId}
+                      testID={`shared-item-${item.activityId}`}
                       title={activities.get(item.activityId)?.name ?? 'No longer available'}
+                      onPress={
+                        activities.has(item.activityId) ? () => open(item.activityId) : undefined
+                      }
                     />
                   ))}
                 </ListGroup>

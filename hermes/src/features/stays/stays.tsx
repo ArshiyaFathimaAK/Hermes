@@ -15,7 +15,7 @@ import { ListGroup, ListRow } from '@/ui/list-group';
 import { MapView } from '@/ui/map-view';
 import { Message } from '@/ui/message';
 import { Text } from '@/ui/text';
-import { daysBetween, formatRange } from '@/utils/dates';
+import { daysBetween, formatRange, stayDates } from '@/utils/dates';
 import { formatMoney, pluralize } from '@/utils/format';
 
 import { STAY_FILTERS, STAY_SORTS } from './filter-stays';
@@ -29,19 +29,21 @@ export function Stays({ place }: { place: Place }) {
   const gate = useAccountGate();
   const [sorting, setSorting] = useState(false);
 
-  const nights = dates ? daysBetween(dates.start, dates.end) : 0;
+  // A one-day trip is priced as that night.
+  const nightsRange = dates && stayDates(dates);
+  const nights = nightsRange ? daysBetween(nightsRange.start, nightsRange.end) : 0;
   const chosenId = tripForPlace(place.id)?.stayIds[place.id];
   const toggle = (stayId: string) => gate('save-to-trip', () => toggleStay(place, stayId));
 
-  // Prices need at least one night.
-  if (!dates || nights < 1) {
+  // Prices need dates. One day is enough: it's priced as that night.
+  if (!dates) {
     return (
       <Message
         testID="stays-need-dates"
         title="Add dates to see prices"
         body="Stay prices depend on when you go."
         action={{
-          label: dates ? 'Add a night' : 'Add dates',
+          label: 'Add dates',
           onPress: () => router.push(routes.dates(place.id)),
         }}
       />
@@ -103,7 +105,7 @@ export function Stays({ place }: { place: Place }) {
                 />
               ))}
               <Text variant="caption" color="textMuted" style={styles.credit}>
-                Stays, scores and prices for {formatRange(dates)} come from LiteAPI, for two
+                Stays, scores and prices for {formatRange(stayDates(dates))} come from LiteAPI, for two
                 adults.
               </Text>
             </View>

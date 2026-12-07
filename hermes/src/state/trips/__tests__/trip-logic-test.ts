@@ -67,3 +67,15 @@ describe('trip logic', () => {
     expect(trips[0].items[0].schedule).toEqual({ day: 2, slot: 'evening' });
   });
 });
+
+describe('renaming a trip', () => {
+  const [trip] = logic.ensureTrip([], lisbon);
+
+  it('trims the new name', () => {
+    expect(logic.renameTrip([trip], trip.id, '  Summer  ')[0].name).toBe('Summer');
+  });
+
+  it('keeps the old name when the new one is empty', () => {
+    expect(logic.renameTrip([trip], trip.id, '   ')[0].name).toBe('Lisbon');
+  });
+});

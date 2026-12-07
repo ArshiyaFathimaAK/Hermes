@@ -21,6 +21,7 @@ import { DayPlan } from './components/day-plan';
 import { DayTabs } from './components/day-tabs';
 import { DeleteTrip } from './components/delete-trip';
 import { PlanItem } from './components/plan-item';
+import { RenameTrip } from './components/rename-trip';
 import { ScheduleSheet } from './components/schedule-sheet';
 import { ShareSheet } from './components/share-sheet';
 import { StayBanner } from './components/stay-banner';
@@ -65,9 +66,12 @@ export function TripView({ trip }: { trip: Trip }) {
     <>
       <View style={styles.header}>
         <View style={styles.fill}>
-          <Text variant="title" accessibilityRole="header">
-            {trip.name}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text variant="title" accessibilityRole="header" style={styles.name}>
+              {trip.name}
+            </Text>
+            <RenameTrip trip={trip} />
+          </View>
           {trip.dates ? (
             <View style={styles.dates}>
               <Chip
@@ -233,6 +237,8 @@ export function TripView({ trip }: { trip: Trip }) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   fill: { flex: 1, gap: spacing.sm },
+  nameRow: { flexDirection: 'row', alignItems: 'center' },
+  name: { flexShrink: 1 },
   dates: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
   banners: { gap: spacing.sm },
   items: { gap: spacing.sm },
