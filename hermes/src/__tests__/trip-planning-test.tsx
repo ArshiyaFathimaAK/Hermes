@@ -74,3 +74,13 @@ it('opens details from the trip even when the answer leaves out its place', asyn
   expect(screen.queryByTestId('error-state')).toBeNull();
   detail.mockRestore();
 });
+
+it('sends just the link when sharing, so it pastes cleanly', async () => {
+  const { Share } = jest.requireActual<typeof import('react-native')>('react-native');
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+  await openTrip();
+  await press('share-trip');
+  await fireEvent.press(await screen.findByText('Send link'));
+  expect(share).toHaveBeenCalledWith({ title: 'Lisbon', message: 'hermes://shared/demo-trip-lisbon' });
+  share.mockRestore();
+});

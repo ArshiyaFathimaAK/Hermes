@@ -1,5 +1,5 @@
 import type { SharingService } from './contract';
-import { mockSharingService } from './mock';
+import { liveSharingService } from './live';
 
 /** Swap the mock for the real implementation here. Nothing else needs to change. */
-export const sharingService: SharingService = mockSharingService;
+export const sharingService: SharingService = liveSharingService;

@@ -24,7 +24,8 @@ export function useShareTrip(trip: Trip) {
   async function send() {
     if (!link) return;
     try {
-      await Share.share({ message: `${trip.name}: ${link.url}` });
+      // Only the link, so it pastes cleanly; the trip's name goes in the title where there is one.
+      await Share.share({ title: trip.name, message: link.url });
     } catch {
       // Some browsers have no share menu.
       setError('Sharing is not available here. Copy the link instead.');

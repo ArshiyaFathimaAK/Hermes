@@ -10,6 +10,9 @@ class Settings(BaseSettings):
 
     # Web origins allowed to call the server (the Expo web dev server). Phones don't need this.
     cors_origins: list[str] = ["http://localhost:8081", "http://localhost:19006"]
+    # Also allowed: any origin matching this pattern, for a web app behind a tunnel whose address
+    # changes each run, e.g. https://.*\.trycloudflare\.com. Leave empty normally.
+    cors_origin_regex: str = ""
 
     # How long to wait for an outside service before giving up, in seconds.
     outbound_timeout: float = 10.0
